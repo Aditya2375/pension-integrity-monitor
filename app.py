@@ -115,8 +115,6 @@ def current_actor():
     g.actor = actor
     return actor
 
-JURISDICTION_CHOICES = ("Maharashtra", "Karnataka", "Kerala", "Bihar", "UttarPradesh", "NA")
-
 def guard(*roles):
     """None when the signed-in user may proceed, else a redirect or 403."""
     a = current_actor()
@@ -686,37 +684,6 @@ def _validate_settings(form):
         if lp and lm:
             weights[sig] = (_num(lp, "lr_plus " + sig, 1e-6, 1e6), _num(lm, "lr_minus " + sig, 1e-6, 1e6))
     return {"settings": out, "weights": weights}
-
-@app.route("/staff-accounts", methods=["GET", "POST"])
-def staff_accounts():
-    """Admin-only: create a named staff account. The key is stored as a scrypt
-    hash by users.create; it is never logged or shown again."""
-    r = guard("admin")
-    if r: return r
-    c = conn()
-    msg = err = None
-    try:
-        if request.method == "POST":
-            f = request.form
-            name = (f.get("username") or "").strip()
-            role = f.get("role") or ""
-            juris = tuple(j for j in (f.getlist("jurisdiction") or []) if j in JURISDICTION_CHOICES)
-            try:
-                if not juris:
-                    raise ValueError("pick at least one state")
-                if c.execute("SELECT 1 FROM users WHERE username=?", (name,)).fetchone():
-                    raise ValueError("that username already exists")
-                users.create(c, name, role, f.get("key") or "", juris)
-                audit.append(c, current_actor().username, "user_created", None, "", current_actor().role)
-                c.commit()
-                msg = "Account created. The key is stored as a hash and cannot be shown again."
-            except ValueError as e:
-                c.rollback()
-                err = str(e)
-        rows = c.execute("SELECT username, role, jurisdictions, active FROM users ORDER BY username").fetchall()
-    finally:
-        c.close()
-    return render_template("staff_accounts.html", rows=rows, roles=wf.ROLES, states=JURISDICTION_CHOICES, msg=msg, err=err)
 
 @app.route("/settings", methods=["GET", "POST"])
 def settings_page():
