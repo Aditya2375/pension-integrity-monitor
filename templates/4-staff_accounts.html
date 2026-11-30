@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>Staff accounts</h2>
+  {% if msg %}<p role="status"><b>{{ msg }}</b></p>{% endif %}
+  {% if err %}<p role="alert"><b>{{ err }}</b></p>{% endif %}
+  <form method="post" action="{{ url_for('staff_accounts') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="un">Username</label>
+    <input id="un" type="text" name="username" required maxlength="64" pattern="[A-Za-z0-9_.\-]+">
+    <label for="rl">Role</label>
+    <select id="rl" name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select>
+    <fieldset><legend>States this account can see</legend>
+    {% for s in states %}<label><input type="checkbox" name="jurisdiction" value="{{ s }}"> {{ s }}</label> {% endfor %}
+    </fieldset>
+    <label for="ky">Key (sign-in password, at least 8 characters)</label>
+    <input id="ky" type="password" name="key" required minlength="8" autocomplete="new-password">
+    <p><button class="btn">Create account</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2>Existing accounts</h2>
+  <div class="table-wrap"><table>
+    <tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">States</th><th scope="col">Active</th></tr>
+    {% for r in rows %}<tr><td>{{ r['username'] }}</td><td>{{ r['role'] }}</td><td>{{ (r['jurisdictions'] or '').replace('|', ', ') }}</td><td>{{ 'yes' if r['active'] else 'no' }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}
